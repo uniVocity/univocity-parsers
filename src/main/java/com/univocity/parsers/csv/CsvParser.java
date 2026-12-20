@@ -361,6 +361,14 @@ public final class CsvParser extends AbstractParser<CsvParserSettings> {
 		}
 	}
 
+	private char appendUntilQuoteOrEscape() {
+		// A disabled escape for quote escapes must not consume NUL characters in the data.
+		if (escapeEscape == '\0') {
+			return output.appender.appendUntil(ch, input, quote, quoteEscape);
+		}
+		return output.appender.appendUntil(ch, input, quote, quoteEscape, escapeEscape);
+	}
+
 	private void parseQuotedValue() {
 		if (prev != '\0' && parseUnescapedQuotesUntilDelimiter) {
 			if (quoteHandling == SKIP_VALUE) {
@@ -403,7 +411,7 @@ public final class CsvParser extends AbstractParser<CsvParserSettings> {
 					if (prev == quoteEscape && quoteEscape != '\0') {
 						output.appender.append(quoteEscape);
 					}
-					ch = output.appender.appendUntil(ch, input, quote, quoteEscape, escapeEscape);
+					ch = appendUntilQuoteOrEscape();
 					prev = ch;
 					ch = input.nextChar();
 				} else {
@@ -727,7 +735,7 @@ public final class CsvParser extends AbstractParser<CsvParserSettings> {
 					if (prev == quoteEscape && quoteEscape != '\0') {
 						output.appender.append(quoteEscape);
 					}
-					ch = output.appender.appendUntil(ch, input, quote, quoteEscape, escapeEscape);
+					ch = appendUntilQuoteOrEscape();
 					prev = ch;
 					ch = input.nextChar();
 				} else {
