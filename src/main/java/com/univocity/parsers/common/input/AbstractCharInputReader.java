@@ -512,11 +512,21 @@ public abstract class AbstractCharInputReader implements CharInputReader {
 			ch = buffer[i];
 			if (ch == quote) {
 				if (buffer[i - 1] == escape) {
-					if (keepEscape) {
-						i++;
-						continue;
+					if (!keepEscape) {
+						return null;
 					}
-					return null;
+					if (quote == escape) {
+						// Look for a pair inside the field, not a match with the opening quote.
+						if (i + 1 >= length || buffer[i + 1] != quote) {
+							return null;
+						}
+						i += 2;
+					} else if (escapeEscape != escape || hasOddEscapeCount(i, escape)) {
+						i++;
+					} else {
+						return null;
+					}
+					continue;
 				}
 				if (i + 1 < length) {
 					char next = buffer[i + 1];
@@ -577,6 +587,14 @@ public abstract class AbstractCharInputReader implements CharInputReader {
 		return out;
 	}
 
+	private boolean hasOddEscapeCount(int index, char escape) {
+		int start = index - 1;
+		while (start > this.i && buffer[start - 1] == escape) {
+			start--;
+		}
+		return (index - start) % 2 != 0;
+	}
+
 	public final boolean skipQuotedString(char quote, char escape, char stop1, char stop2) {
 		if (i == 0) {
 			return false;
@@ -591,6 +609,15 @@ public abstract class AbstractCharInputReader implements CharInputReader {
 			ch = buffer[i];
 			if (ch == quote) {
 				if (buffer[i - 1] == escape) {
+					if (quote == escape) {
+						if (i + 1 >= length || buffer[i + 1] != quote) {
+							return false;
+						}
+						i++;
+					} else if (i > this.i + 1 && buffer[i - 2] == escape) {
+						// Only the parser knows whether the escape character is itself escaped.
+						return false;
+					}
 					i++;
 					continue;
 				}
