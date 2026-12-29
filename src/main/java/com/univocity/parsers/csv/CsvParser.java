@@ -321,6 +321,21 @@ public final class CsvParser extends AbstractParser<CsvParserSettings> {
 		}
 	}
 
+	private char nextCharAfterQuote() {
+		if (normalizeLineEndingsInQuotes || prev != quote) {
+			return input.nextChar();
+		}
+
+		// A record separator after a closing quote is outside the quoted value.
+		// Restore the original mode in case this quote is part of an escaped pair.
+		input.enableNormalizeLineEndings(true);
+		try {
+			return input.nextChar();
+		} finally {
+			input.enableNormalizeLineEndings(false);
+		}
+	}
+
 	private void processQuoteEscape() {
 		if (ch == quoteEscape && prev == escapeEscape && escapeEscape != '\0') {
 			if (keepEscape) {
@@ -405,11 +420,11 @@ public final class CsvParser extends AbstractParser<CsvParserSettings> {
 					}
 					ch = output.appender.appendUntil(ch, input, quote, quoteEscape, escapeEscape);
 					prev = ch;
-					ch = input.nextChar();
+					ch = nextCharAfterQuote();
 				} else {
 					processQuoteEscape();
 					prev = ch;
-					ch = input.nextChar();
+					ch = nextCharAfterQuote();
 					if (unescaped && (ch == delimiter || ch == newLine)) {
 						return;
 					}
@@ -422,7 +437,7 @@ public final class CsvParser extends AbstractParser<CsvParserSettings> {
 				do {
 					//saves whitespaces after value
 					whitespaceAppender.append(ch);
-					ch = input.nextChar();
+					ch = nextCharAfterQuote();
 					//found a new line, go to next record.
 					if (ch == newLine) {
 						if (keepQuotes) {
@@ -729,11 +744,11 @@ public final class CsvParser extends AbstractParser<CsvParserSettings> {
 					}
 					ch = output.appender.appendUntil(ch, input, quote, quoteEscape, escapeEscape);
 					prev = ch;
-					ch = input.nextChar();
+					ch = nextCharAfterQuote();
 				} else {
 					processQuoteEscape();
 					prev = ch;
-					ch = input.nextChar();
+					ch = nextCharAfterQuote();
 					if (unescaped && (ch == newLine || matchDelimiter())) {
 						return;
 					}
@@ -747,7 +762,7 @@ public final class CsvParser extends AbstractParser<CsvParserSettings> {
 			do {
 				//saves whitespaces after value
 				whitespaceAppender.append(ch);
-				ch = input.nextChar();
+				ch = nextCharAfterQuote();
 				//found a new line, go to next record.
 				if (ch == newLine) {
 					if (keepQuotes) {
