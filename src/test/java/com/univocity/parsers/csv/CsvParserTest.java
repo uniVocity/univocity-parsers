@@ -419,6 +419,28 @@ public class CsvParserTest extends ParserTestCase {
 
 	}
 
+	@Test
+	public void testDetectedCarriageReturnAfterQuotedValue() {
+		for (String delimiter : new String[]{",", "||"}) {
+			CsvParserSettings settings = new CsvParserSettings();
+			settings.getFormat().setDelimiter(delimiter);
+			settings.setLineSeparatorDetectionEnabled(true);
+			settings.setNormalizeLineEndingsWithinQuotes(false);
+
+			String input = "colA,colB,colC\r" +
+					"a,A,\"x\"\r" +
+					"b,B,\"y\"\"\rz\" \r" +
+					"c,C,k\r";
+			List<String[]> rows = new CsvParser(settings).parseAll(new StringReader(input.replace(",", delimiter)));
+
+			assertEquals(rows.size(), 4);
+			assertEquals(rows.get(0), new String[]{"colA", "colB", "colC"});
+			assertEquals(rows.get(1), new String[]{"a", "A", "x"});
+			assertEquals(rows.get(2), new String[]{"b", "B", "y\"\rz"});
+			assertEquals(rows.get(3), new String[]{"c", "C", "k"});
+		}
+	}
+
 	public char[] getLineSeparator() {
 		return new char[]{'\n'};
 	}
