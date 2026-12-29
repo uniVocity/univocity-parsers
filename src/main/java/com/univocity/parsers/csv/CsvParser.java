@@ -155,6 +155,7 @@ public final class CsvParser extends AbstractParser<CsvParserSettings> {
 						}
 					} else if (len == -1 && input.skipQuotedString(quote, quoteEscape, delimiter, newLine)) {
 						output.valueParsed();
+						input.enableNormalizeLineEndings(true);
 						try {
 							ch = input.nextChar();
 							if (ch == delimiter) {

@@ -193,6 +193,87 @@ public class CsvParserTest extends ParserTestCase {
 		return parser.parseLine(input);
 	}
 
+	@DataProvider
+	public Object[][] quotedFieldsBeforeComma() {
+		return new Object[][]{
+				{'"', ""},
+				{'"', "\"\""},
+				{'\\', "\\\\"}
+		};
+	}
+
+	@Test(dataProvider = "quotedFieldsBeforeComma")
+	public void skipQuotedFieldBeforeQuotedComma(char escape, String content) {
+		CsvParserSettings settings = new CsvParserSettings();
+		settings.getFormat().setQuoteEscape(escape);
+		settings.getFormat().setLineSeparator("\n");
+		settings.selectIndexes(0);
+
+		String input = "0,x,y\n1,\"" + content + "\",\",\"\n2,x,y\n";
+		List<String[]> rows = new CsvParser(settings).parseAll(new StringReader(input));
+
+		assertEquals(rows.size(), 3);
+		assertEquals(rows.get(0), new String[]{"0"});
+		assertEquals(rows.get(1), new String[]{"1"});
+		assertEquals(rows.get(2), new String[]{"2"});
+	}
+
+	@Test(dataProvider = "quotedFieldsBeforeComma")
+	public void keepEscapesBeforeQuotedComma(char escape, String content) {
+		CsvParserSettings settings = new CsvParserSettings();
+		settings.getFormat().setQuoteEscape(escape);
+		settings.getFormat().setLineSeparator("\n");
+		settings.setKeepEscapeSequences(true);
+		settings.setEmptyValue("");
+
+		String input = "1,\"" + content + "\",\",\"\n2,x,y\n";
+		List<String[]> rows = new CsvParser(settings).parseAll(new StringReader(input));
+
+		assertEquals(rows.size(), 2);
+		assertEquals(rows.get(0), new String[]{"1", content, ","});
+		assertEquals(rows.get(1), new String[]{"2", "x", "y"});
+	}
+
+	@Test
+	public void keepLiteralEscapeAfterDoubledQuote() {
+		CsvParserSettings settings = new CsvParserSettings();
+		settings.setKeepEscapeSequences(true);
+		settings.getFormat().setCharToEscapeQuoteEscaping('|');
+
+		String[] row = new CsvParser(settings).parseLine("\"\"\"a|b\",\"x\"");
+
+		assertEquals(row, new String[]{"\"\"a|b", "x"});
+	}
+
+	@Test
+	public void skipDoubledQuoteFollowedByLiteralEscape() {
+		CsvParserSettings settings = new CsvParserSettings();
+		settings.getFormat().setLineSeparator("\n");
+		settings.getFormat().setCharToEscapeQuoteEscaping('|');
+		settings.setKeepEscapeSequences(true);
+		settings.selectIndexes(0);
+
+		String input = "0,x,y\n\"1\",\"\"\"a|\",\",\"\n2,x,y\n";
+		List<String[]> rows = new CsvParser(settings).parseAll(new StringReader(input));
+
+		assertEquals(rows.size(), 3);
+		assertEquals(rows.get(2), new String[]{"2"});
+	}
+
+	@Test
+	public void restoreLineSeparatorAfterSkippingQuotedField() {
+		CsvParserSettings settings = new CsvParserSettings();
+		settings.setLineSeparatorDetectionEnabled(true);
+		settings.setNormalizeLineEndingsWithinQuotes(false);
+		settings.selectIndexes(0);
+
+		String input = "0,a,b\r1,\"z\",x\r2,\"\",y\r3,a,b\r";
+		List<String[]> rows = new CsvParser(settings).parseAll(new StringReader(input));
+
+		assertEquals(rows.size(), 4);
+		assertEquals(rows.get(3), new String[]{"3"});
+	}
+
 	@Test
 	public void columnSelectionTest() {
 		String[] result;
