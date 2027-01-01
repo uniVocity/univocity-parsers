@@ -667,8 +667,10 @@ public abstract class CommonSettings<F extends Format> implements Cloneable {
 		out.put("Skip empty lines", skipEmptyLines);
 		out.put("Ignore trailing whitespaces", ignoreTrailingWhitespaces);
 		out.put("Ignore leading whitespaces", ignoreLeadingWhitespaces);
-		out.put("Selected fields", fieldSelector == null ? "none" : fieldSelector.describe());
-		out.put("Headers", Arrays.toString(headers));
+		if (errorContentLength != 0) {
+			out.put("Selected fields", fieldSelector == null ? "none" : fieldSelector.describe());
+			out.put("Headers", Arrays.toString(headers));
+		}
 		out.put("Auto configuration enabled", autoConfigurationEnabled);
 		out.put("RowProcessor error handler", errorHandler);
 		out.put("Length of content displayed on error", errorContentLength);

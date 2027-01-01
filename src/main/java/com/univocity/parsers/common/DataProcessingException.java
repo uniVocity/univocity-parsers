@@ -121,7 +121,9 @@ public class DataProcessingException extends TextParsingException {
 		}
 		details = printIfNotEmpty(details, "row", row);
 		details = printIfNotEmpty(details, "value", restrictContent(getValue()));
-		details = printIfNotEmpty(details, "columnName", getColumnName());
+		if (errorContentLength != 0) {
+			details = printIfNotEmpty(details, "columnName", getColumnName());
+		}
 		details = printIfNotEmpty(details, "columnIndex", getColumnIndex());
 		return details;
 	}
