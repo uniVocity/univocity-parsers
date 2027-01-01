@@ -104,7 +104,7 @@ public class TextParsingException extends AbstractException {
 		details = printIfNotEmpty(details, "column", columnIndex);
 		details = printIfNotEmpty(details, "record", recordNumber);
 		details = charIndex == 0 ? details : printIfNotEmpty(details, "charIndex", charIndex);
-		details = printIfNotEmpty(details, "headers", headers);
+		details = printIfNotEmpty(details, "headers", restrictContent(headers));
 		details = printIfNotEmpty(details, "content parsed", restrictContent(content));
 		return details;
 	}

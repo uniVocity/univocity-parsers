@@ -29,6 +29,40 @@ import static org.testng.Assert.*;
 public class DataProcessingExceptionTest {
 
 	@Test
+	public void testRestrictedHeaderInParserMessage() {
+		for (boolean extract : new boolean[]{true, false}) {
+			CsvParserSettings settings = new CsvParserSettings();
+			settings.setErrorContentLength(0);
+			settings.setMaxCharsPerColumn(12);
+			settings.setHeaderExtractionEnabled(extract);
+			if (!extract) {
+				settings.setHeaders("privateName");
+				settings.selectFields("privateName");
+			}
+			String input = (extract ? "privateName\n" : "") + "more than twelve characters";
+			try {
+				new CsvParser(settings).parseAll(new StringReader(input));
+				fail("Expected the column length limit to be exceeded");
+			} catch (TextParsingException ex) {
+				assertFalse(ex.getMessage().contains("privateName"));
+				assertTrue(ex.getMessage().contains("line="));
+			}
+		}
+	}
+
+	@Test
+	public void testRestrictedColumnNameInProcessorMessage() {
+		DataProcessingException ex = new DataProcessingException("conversion failed", 1);
+		ex.setColumnName("privateName");
+		assertTrue(ex.getMessage().contains("columnName=privateName"));
+
+		ex.setErrorContentLength(0);
+		assertFalse(ex.getMessage().contains("privateName"));
+		assertTrue(ex.getMessage().contains("columnIndex=1"));
+		assertEquals(ex.getColumnName(), "privateName");
+	}
+
+	@Test
 	public void testRestrictionOfValuesDisplayedInErrorMessage() {
 		String[] headers = new String[]{"aaaa", "bbbb", "cccc"};
 
