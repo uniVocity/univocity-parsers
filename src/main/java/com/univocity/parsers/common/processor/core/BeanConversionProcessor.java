@@ -380,20 +380,6 @@ public class BeanConversionProcessor<T> extends DefaultConversionProcessor {
 					throw new DataProcessingException("Error processing annotation '" + path + ". " + ex.getMessage(), ex);
 				}
 			}
-
-			if (targetType.isEnum()) {
-				boolean hasEnumOptions = false;
-				for (Annotation annotation : annotations) {
-					if (annotation.annotationType() == EnumOptions.class) {
-						hasEnumOptions = true;
-					}
-				}
-				if (!hasEnumOptions) {
-					Conversion conversion = createDefaultEnumConversion(targetType, nullRead, nullWrite);
-					addConversion(conversion, mapping);
-					lastConversion = conversion;
-				}
-			}
 		}
 
 		Parsed parsed = AnnotationHelper.findAnnotation(target, Parsed.class);
@@ -401,14 +387,14 @@ public class BeanConversionProcessor<T> extends DefaultConversionProcessor {
 
 		if (applyDefaultConversion) {
 			Conversion defaultConversion = AnnotationHelper.getDefaultConversion(target);
-			if (applyDefaultConversion(lastConversion, defaultConversion)) {
+			if (applyDefaultConversion(getType(target), lastConversion, defaultConversion)) {
 				addConversion(defaultConversion, mapping);
 			}
 		}
 	}
 
 	@SuppressWarnings("rawtypes")
-	private boolean applyDefaultConversion(Conversion lastConversionApplied, Conversion defaultConversion) {
+	private boolean applyDefaultConversion(Class targetType, Conversion lastConversionApplied, Conversion defaultConversion) {
 		if (defaultConversion == null) {
 			return false;
 		}
@@ -427,7 +413,9 @@ public class BeanConversionProcessor<T> extends DefaultConversionProcessor {
 		Method defaultExecute = getConversionMethod(defaultConversion, "execute");
 		Method defaultRevert = getConversionMethod(defaultConversion, "revert");
 
-		return !(execute.getReturnType() == defaultExecute.getReturnType() && revert.getReturnType() == defaultRevert.getReturnType());
+		boolean executeMatches = execute.getReturnType() == defaultExecute.getReturnType()
+				|| targetType.isAssignableFrom(execute.getReturnType());
+		return !(executeMatches && revert.getReturnType() == defaultRevert.getReturnType());
 
 	}
 
