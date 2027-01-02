@@ -363,7 +363,7 @@ public class AnnotationHelper {
 			conversion = Conversions.toBigDecimal();
 			valueIfStringIsNull = nullRead == null ? null : new BigDecimal(nullRead);
 		} else if (Enum.class.isAssignableFrom(fieldType)) {
-			conversion = Conversions.toEnum(fieldType);
+			return createDefaultEnumConversion(fieldType, nullRead, getNullWriteValue(target, parsed));
 		}
 
 		if (conversion != null) {
